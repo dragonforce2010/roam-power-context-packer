@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-02T05:22:43.944Z",
+  "results": [
+    {
+      "name": "installs as developer extension",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "single UI after install (1 root(s))",
+      "ok": true,
+      "detail": "{\"roots\":1,\"styles\":1,\"nodes\":0,\"classes\":[],\"api\":\"object\"}"
+    },
+    {
+      "name": "single UI after reload (Roam loads twice)",
+      "ok": true,
+      "detail": "{\"roots\":1,\"styles\":1,\"nodes\":0,\"classes\":[],\"api\":\"object\"}"
+    },
+    {
+      "name": "folded block shows '(3 folded blocks)' instead of its children",
+      "ok": true,
+      "detail": "# Context Packer Demo\n\n- Plugin: AI Context Packer\n- Type: Plugin Demo\n- Demo: fold-aware, redacted AI context\n- Launch plan for Nimbus Notes\n  - Goal: ship the beta to 200 testers\n  - [ ] write the onboarding email\n  - Risks\n    - sync conflicts on slow networks\n    - pricing page not final\n- Archive of old ideas\n  - (3 folded blocks)\n- [redacted]\n- Summary quoting [redacted]\n- Scan [attachment: "
+    },
+    {
+      "name": "expanded nesting is kept, attributes and TODOs cleaned",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "#private block and its children are redacted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a ((ref)) to the private block is redacted too",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Roam attachment link is masked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "token estimate and stats are reported",
+      "ok": true,
+      "detail": "{\"tokens\":115,\"redacted\":2,\"folded\":3}"
+    },
+    {
+      "name": "AI tools get_visible_outline and pack_context are advertised to agents",
+      "ok": true,
+      "detail": "{\"aiUserDisplayName\":null,\"starredPages\":[],\"homepage\":null,\"extensionTools\":[{\"tool\":\"http://127.0.0.1:8790/context-packer//get_visible_outline\",\"description\":\"Returns a Roam page or block as an outl"
+    },
+    {
+      "name": "calling get_visible_outline through Roam's agent bridge returns the redacted outline",
+      "ok": true,
+      "detail": "{\"ok\":true,\"out\":\"{\\\"tool\\\":\\\"http://127.0.0.1:8790/context-packer//get_visible_outline\\\",\\\"result\\\":{\\\"outline\\\":\\\"# Context Packer Demo\\\\n\\\\n- Plugin: AI Context Packer\\\\n- Type: Plugin Demo\\\\n- Demo: fold-aware, redacted AI context\\\\n- Launch plan for Nimbus Notes\\\\n  - Goal: ship the beta to 200 testers\\\\n  - [ ] write the onboarding email\\\\n  - Risks\\\\n    - sync conflicts on slow networks\\\\n    - pricing page not final\\\\n- Archive of old ideas\\\\n  - (3 folded blocks)\\\\n- [redacted]\\\\n- Summary quoting [redacted]\\\\n- Scan [attachment: whiteboard]\\\",\\\"tokens\\\":115,\\\"folded\\\":3,\\\"redacted\\\":2,\\\"truncated\\\":false},\\\"queriedAt\\\":\\\"2026-12-02T05:\"}"
+    },
+    {
+      "name": "packer dialog opens with the live preview",
+      "ok": true,
+      "detail": "# Context Packer Demo\n\n- Plugin: AI Context Packer\n- Type: Plugin Demo\n- Demo: fold-aware, redacted AI context\n- Launch "
+    },
+    {
+      "name": "Copy puts the pack on the clipboard and confirms with token count",
+      "ok": true,
+      "detail": "已复制 ≈115 tokens（13 个块，脱敏 2 处）"
+    },
+    {
+      "name": "disable leaves no styles, nodes, classes or API",
+      "ok": true,
+      "detail": "{\"roots\":0,\"styles\":0,\"nodes\":0,\"classes\":[],\"api\":\"undefined\"}"
+    },
+    {
+      "name": "re-enable mounts exactly once",
+      "ok": true,
+      "detail": "{\"roots\":1,\"styles\":1,\"nodes\":0,\"classes\":[],\"api\":\"object\"}"
+    }
+  ]
+}

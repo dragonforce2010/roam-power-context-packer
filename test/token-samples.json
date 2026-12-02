@@ -1,0 +1,16 @@
+{
+ "encoding": "o200k_base",
+ "tiktoken": "0.12.0",
+ "samples": {
+  "en_notes": "- Project Alpha\n  - Goal: ship the onboarding flow by Friday\n  - Risks: the payment provider sandbox is flaky, and we have no load tests yet\n  - [ ] Write the migration plan\n  - [x] Review the API contract with the backend team",
+  "zh_notes": "- 产品发布计划\n  - 目标：本周五前完成新用户引导流程\n  - 风险：支付沙箱不稳定，还没有压测\n  - [ ] 写迁移方案\n  - [x] 和后端评审接口契约",
+  "mixed": "Meeting with Ann Lee about Q1 roadmap 讨论第一季度路线图, decisions: 先做 onboarding，再做 billing；next review on 2026-12-08.",
+  "code": "```js\nconst total = items.reduce((sum, item) => sum + item.price * item.qty, 0);\nconsole.log(`Total: ${total.toFixed(2)}`);\n```"
+ },
+ "tokens": {
+  "en_notes": 56,
+  "zh_notes": 58,
+  "mixed": 36,
+  "code": 39
+ }
+}

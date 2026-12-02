@@ -1,0 +1,27 @@
+/* AI Context Packer — scoped to .acp-* */
+.acp-dialog { width: min(1080px, calc(100vw - 40px)); }
+.acp-body { display: grid; grid-template-columns: 300px 1fr; gap: 18px; margin: 16px 18px 6px; }
+.acp-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.acp-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.6; }
+.acp-muted { opacity: 0.65; font-size: 12px; margin: 0; }
+.acp-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.acp-sources li { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 8px; background: rgba(45, 114, 210, 0.08); }
+.acp-source-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 13px; }
+.acp-source-kind { font-size: 11px; opacity: 0.6; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acp-adder { position: relative; }
+.acp-suggestions { position: absolute; z-index: 2; left: 0; right: 0; list-style: none; margin: 4px 0 0; padding: 4px; border-radius: 8px; background: var(--acp-pop, #fff); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
+.bp3-dark .acp-suggestions { --acp-pop: #2f343c; }
+.acp-suggestions li { padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.acp-suggestions li:hover { background: rgba(45, 114, 210, 0.14); }
+.acp-options { display: grid; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(127, 127, 127, 0.2); }
+.acp-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.acp-options .bp3-control { margin: 0; font-size: 13px; }
+.acp-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.acp-meter { height: 8px; border-radius: 8px; background: rgba(127, 127, 127, 0.15); overflow: hidden; }
+.acp-meter-bar { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #32a467, #2d72d2); transition: width 200ms ease; }
+.acp-meter-bar--warn { background: linear-gradient(90deg, #2d72d2, #ec9a3c); }
+.acp-meter-bar--over { background: #e76a6e; }
+.acp-stats { font-size: 12px; font-variant-numeric: tabular-nums; }
+.acp-over { color: #cd4246; font-weight: 700; }
+.acp-preview { flex: 1; min-height: 320px; max-height: 52vh; overflow: auto; margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(127, 127, 127, 0.08); font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+.acp-boundary { font-size: 12px; }

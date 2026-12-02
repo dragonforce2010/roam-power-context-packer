@@ -1,0 +1,33 @@
+{
+  "name": "roam-power-context-packer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fold-aware, token-counted, redacted context packs of your Roam notes for any AI.",
+  "license": "MIT",
+  "main": "extension.js",
+  "scripts": {
+    "build": "webpack",
+    "watch": "webpack --watch",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "eslint": "^10.16.0",
+    "globals": "^16.5.0",
+    "jsdom": "^26.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ts-loader": "^9.6.2",
+    "typescript": "5.8",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^3.2.7",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^6.0.1"
+  }
+}
