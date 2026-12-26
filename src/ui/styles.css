@@ -23,5 +23,5 @@
 .acp-meter-bar--over { background: #e76a6e; }
 .acp-stats { font-size: 12px; font-variant-numeric: tabular-nums; }
 .acp-over { color: #cd4246; font-weight: 700; }
-.acp-preview { flex: 1; min-height: 320px; max-height: 52vh; overflow: auto; margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(127, 127, 127, 0.08); font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+.acp-preview { flex: 1; min-height: 320px; max-height: 52vh; overflow: auto; margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(127, 127, 127, 0.08); color: inherit; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
 .acp-boundary { font-size: 12px; }

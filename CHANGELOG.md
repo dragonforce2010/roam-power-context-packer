@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 — 2026-12-25
+
+- Fixed: a reference to, or embed of, a block on a redacted page (under `private/`, or with a redaction tag in its attributes) now shows `[redacted]`. This also applies to the `get_visible_outline` and `pack_context` AI tools.
+- Fixed: a redacted linked reference no longer shows its breadcrumbs, which could contain the text of a `#private` parent block.
+- Fixed: the preview text was unreadable in dark themes.
+
 ## 1.0.0 — 2026-12-01
 
 First release.

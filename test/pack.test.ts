@@ -48,6 +48,16 @@ describe("references and cleaning (AC-2, AC-8)", () => {
     expect(result.text).not.toContain("123k");
   });
 
+  // Regression, Depot PR #1577: only the block and its parents were checked, not its page.
+  it("never leaks a block from a redacted page through a reference or embed", () => {
+    const secret = g.children(g.page("private/Health", ["bp 120/80"]))[0].uid;
+    const client = g.children(g.page("Client Acme", ["Tags:: #private", "contract value"]))[1].uid;
+    const p = g.page("P", [`note ((${secret}))`, `embed {{[[embed]]: ((${client}))}}`]);
+    const result = pack(g, [{ uid: p }], opts());
+    expect(result.text).toBe("# P\n\n- note [redacted]\n- embed [redacted]");
+    expect(result.redacted).toBe(2);
+  });
+
   it("cleans Roam syntax into plain markdown", () => {
     const p = g.page("P", ["{{[[TODO]]}} write ^^plan^^ for [[Project X]] __today__", "{{[[DONE]]}} call #[[Ann Lee]]", "Status:: active", "{{[[query]]: {and: [[a]]}}}", "{{youtube: https://youtu.be/x}}"]);
     const out = pack(g, [{ uid: p }], opts()).text;
@@ -131,6 +141,15 @@ describe("linked references and budget (FR-4, FR-8)", () => {
     expect(out).toContain("# Linked references to Topic\n\n- New › Meeting: new mention Topic");
     expect(out).not.toContain("old mention");
     expect(out).not.toContain("hidden");
+  });
+
+  // Regression, Depot PR #1577: breadcrumbs showed the text of a #private parent block.
+  it("leaves the breadcrumbs out when a linked reference is redacted", () => {
+    const target = g.page("Topic");
+    g.page("Journal", ["Therapy with Dr X #private", ["about [[Topic]]"]]);
+    const result = pack(g, [{ uid: target }], opts({ backlinks: 5 }));
+    expect(result.text).toBe("# Topic\n\n\n\n# Linked references to Topic\n\n- [redacted]");
+    expect(result.redacted).toBe(1);
   });
 
   it("trims linked references, then depth, and says so", () => {

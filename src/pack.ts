@@ -96,6 +96,7 @@ export class Packer {
   private emitted = new Set<string>();
   private stats = { blocks: 0, redacted: 0, folded: 0 };
   private regexes: RegExp[];
+  private redactedPages = new Map<string, boolean>();
 
   constructor(
     private readonly graph: Graph,
@@ -124,7 +125,14 @@ export class Packer {
     return pages.some((p) => this.options.redactTags.includes(p));
   }
 
+  /** Remembered per pack: a page full of block references asks for the same few pages. */
   isPageRedacted(pageUid: string): boolean {
+    let redacted = this.redactedPages.get(pageUid);
+    if (redacted === undefined) this.redactedPages.set(pageUid, (redacted = this.checkPage(pageUid)));
+    return redacted;
+  }
+
+  private checkPage(pageUid: string): boolean {
     const title = this.graph.pageTitle(pageUid) ?? "";
     if (this.options.redactNamespaces.some((ns) => ns && title.toLowerCase().startsWith(ns.toLowerCase()))) return true;
     return this.graph.children(pageUid).some((b) => /^[^:\n`]+::/.test(b.string) && this.hasRedactTag(b.string.replace(/^[^:\n`]+::/, "")));
@@ -139,7 +147,7 @@ export class Packer {
         if (seen.has(uid)) return "[…]";
         const block = this.graph.block(uid);
         if (!block) return match;
-        if (this.isRedacted(uid)) {
+        if (this.isRedacted(uid) || (block.pageUid && this.isPageRedacted(block.pageUid))) {
           this.stats.redacted++;
           return "[redacted]";
         }
@@ -216,14 +224,17 @@ export class Packer {
         const refNodes: OutNode[] = [];
         for (const ref of refs) {
           if (ref.pageUid && this.isPageRedacted(ref.pageUid)) continue;
-          const tree = this.graph.tree(ref.uid, 1);
-          const crumbs = [ref.pageTitle ?? "", ...this.graph.ancestors(ref.uid).map((a) => this.clean(this.graph.block(a)?.string ?? "").slice(0, 40))].filter(Boolean).join(" › ");
-          const node = tree && !this.isRedacted(ref.uid) ? this.walk(tree, 1, 2) : null;
-          if (node) refNodes.push({ text: `${crumbs}: ${node.text}`, uid: node.uid, heading: null, children: node.children });
-          else if (tree) {
+          // No breadcrumbs here: a private parent block's text is in them.
+          if (this.isRedacted(ref.uid)) {
             this.stats.redacted++;
-            refNodes.push({ text: `${crumbs}: [redacted]`, uid: ref.uid, heading: null, children: [] });
+            refNodes.push({ text: "[redacted]", uid: ref.uid, heading: null, children: [] });
+            continue;
           }
+          const tree = this.graph.tree(ref.uid, 1);
+          const node = tree ? this.walk(tree, 1, 2) : null;
+          if (!node) continue;
+          const crumbs = [ref.pageTitle ?? "", ...this.graph.ancestors(ref.uid).map((a) => this.clean(this.graph.block(a)?.string ?? "").slice(0, 40))].filter(Boolean).join(" › ");
+          refNodes.push({ text: `${crumbs}: ${node.text}`, uid: node.uid, heading: null, children: node.children });
         }
         if (refNodes.length) sections.push({ title: `Linked references to ${title}`, uid, kind: "backlinks", redacted: false, nodes: refNodes });
       }
