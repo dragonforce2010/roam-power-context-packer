@@ -20,7 +20,7 @@ import { settingsCss } from "./ui/settings-panel";
 import { SettingsTab } from "./ui/SettingsTab";
 import css from "./ui/styles.css";
 
-export const VERSION = "1.0.1";
+export const VERSION = "1.0.2";
 const INSTANCE = "__roamContextPacker";
 const API_NAME = "roamContextPacker";
 const TOOL_MAX_CHARS = 40_000;
@@ -65,9 +65,11 @@ function onload({ extensionAPI }: OnloadArgs) {
     await copy(result.text, result.tokens, result.blocks, result.redacted);
     return result;
   };
-  const selection = (): Source[] => {
+  const selection = (context?: Record<string, unknown>): Source[] => {
     const ui = window.roamAlphaAPI?.ui;
-    const uids = [...(ui?.multiselect?.getSelected().map((s) => s["block-uid"]) ?? []), ...(ui?.individualMultiselect?.getSelectedUids() ?? [])];
+    // Roam clears the selection when a multi-select menu entry is clicked and passes the blocks in the context instead (seen in Roam).
+    const passed = Array.isArray(context?.blocks) ? (context.blocks as { "block-uid": string }[]) : [];
+    const uids = [...(passed.length ? passed : (ui?.multiselect?.getSelected() ?? [])).map((s) => s["block-uid"]), ...(ui?.individualMultiselect?.getSelectedUids() ?? [])];
     return topLevelSelection([...new Set(uids)], (uid) => graph.ancestors(uid)).map((uid) => ({ uid }));
   };
   const currentView = async (): Promise<Source[]> => {
@@ -95,7 +97,7 @@ function onload({ extensionAPI }: OnloadArgs) {
     { label: "AI Context Packer: Copy as AI context", run: async (context) => void (await quickCopy([{ uid: context["block-uid"] }])) },
     { label: "AI Context Packer: Open in packer", run: (context) => openDialog([{ uid: context["block-uid"] }]) },
   ]);
-  registerMultiSelectMenu(lifecycle, [{ label: "AI Context Packer: Copy selection as AI context", run: async () => void (await quickCopy(selection())) }]);
+  registerMultiSelectMenu(lifecycle, [{ label: "AI Context Packer: Copy selection as AI context", run: async (context) => void (await quickCopy(selection(context))) }]);
   registerPageMenu(lifecycle, [{ label: "AI Context Packer: Copy page as AI context", run: async (context) => void (await quickCopy([{ uid: context["page-uid"] }])) }]);
 
   const resolveUid = (args: Record<string, unknown>): string | null => {

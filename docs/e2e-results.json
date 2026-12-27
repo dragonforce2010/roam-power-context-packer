@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-26T01:35:28.171Z",
+  "date": "2026-12-27T11:26:47.244Z",
   "results": [
     {
       "name": "installs as developer extension",
@@ -64,7 +64,7 @@
     {
       "name": "calling get_visible_outline through Roam's agent bridge returns the redacted outline",
       "ok": true,
-      "detail": "{\"ok\":true,\"out\":\"{\\\"tool\\\":\\\"http://127.0.0.1:8790/context-packer//get_visible_outline\\\",\\\"result\\\":{\\\"outline\\\":\\\"# Context Packer Demo\\\\n\\\\n- Plugin: AI Context Packer\\\\n- Type: Plugin Demo\\\\n- Demo: fold-aware, redacted AI context\\\\n- Launch plan for Nimbus Notes\\\\n  - Goal: ship the beta to 200 testers\\\\n  - [ ] write the onboarding email\\\\n  - Risks\\\\n    - sync conflicts on slow networks\\\\n    - pricing page not final\\\\n- Archive of old ideas\\\\n  - (3 folded blocks)\\\\n- [redacted]\\\\n- Summary quoting [redacted]\\\\n- Health note quoting [redacted]\\\\n- Scan [attachment: whiteboard]\\\",\\\"tokens\\\":124,\\\"folded\\\":3,\\\"redacted\\\":3,\\\"truncated\\\":false},\\\"queriedAt\\\":\\\"2026-12-26T01:35:03.677Z\\\"}\"}"
+      "detail": "{\"ok\":true,\"out\":\"{\\\"tool\\\":\\\"http://127.0.0.1:8790/context-packer//get_visible_outline\\\",\\\"result\\\":{\\\"outline\\\":\\\"# Context Packer Demo\\\\n\\\\n- Plugin: AI Context Packer\\\\n- Type: Plugin Demo\\\\n- Demo: fold-aware, redacted AI context\\\\n- Launch plan for Nimbus Notes\\\\n  - Goal: ship the beta to 200 testers\\\\n  - [ ] write the onboarding email\\\\n  - Risks\\\\n    - sync conflicts on slow networks\\\\n    - pricing page not final\\\\n- Archive of old ideas\\\\n  - (3 folded blocks)\\\\n- [redacted]\\\\n- Summary quoting [redacted]\\\\n- Health note quoting [redacted]\\\\n- Scan [attachment: whiteboard]\\\",\\\"tokens\\\":124,\\\"folded\\\":3,\\\"redacted\\\":3,\\\"truncated\\\":false},\\\"queriedAt\\\":\\\"2026-12-27T11:26:14.848Z\\\"}\"}"
     },
     {
       "name": "packer dialog opens with the live preview",
@@ -80,6 +80,16 @@
       "name": "Copy puts the pack on the clipboard and confirms with token count",
       "ok": true,
       "detail": "已复制 ≈124 tokens（14 个块，脱敏 3 处）"
+    },
+    {
+      "name": "Copy selection as AI context is in the multi-select menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the real multi-select menu entry copies every selected block (Depot PR #1577)",
+      "ok": true,
+      "detail": "{\"selected\":7,\"menuToast\":\"已复制 ≈88 tokens（10 个块）\",\"menuCopy\":\"# Block from Context Packer Demo\\n\\n- Archive of old ideas\\n  - idea one\\n  - idea two\\n  - idea three\\n\\n# Block from Context Packer Demo\\n\\n- Launch plan for Nimbus Notes\\n  - Goal: ship the beta to 200 testers\\n  - [ ] write the onboarding email\\n  - Risks\\n    - sync conflicts on slow networks\\n    - pricing \"}"
     },
     {
       "name": "disable leaves no styles, nodes, classes or API",

@@ -89,5 +89,62 @@ export async function run({ page, c, H, mediaDir }) {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
 
+  // "Copy selection as AI context" through Roam's own multi-select menu: Roam clears the selection
+  // before the callback runs, so only a click on the real entry proves it works (Depot PR #1577).
+  const picked = [u["Launch plan for Nimbus Notes"], u["Archive of old ideas"]];
+  await page.evaluate((uid) => window.roamAlphaAPI.ui.mainWindow.openPage({ page: { uid } }), demo.uid);
+  await H.waitFor(page, (uid) => !!document.querySelector(`[id$="${uid}"]`), picked[1], 10000);
+  await H.waitFor(page, () => !document.querySelector(".acp-toast"), undefined, 10000);
+  await page.evaluate((uid) => document.querySelector(`[id$="${uid}"]`).scrollIntoView({ block: "center" }), picked[1]);
+  await page.waitForTimeout(500);
+  const [first, last] = await page.evaluate((uids) => uids.map((uid) => {
+    const row = document.querySelector(`[id$="${uid}"]`).closest(".rm-block-main");
+    const r = row.getBoundingClientRect();
+    const b = row.querySelector(".rm-bullet").getBoundingClientRect();
+    return { x: r.left + 60, y: r.top + r.height / 2, bx: b.left + b.width / 2, by: b.top + b.height / 2 };
+  }), picked);
+  await page.mouse.move(last.x, last.y);
+  await page.mouse.down();
+  await page.mouse.move(last.x, (first.y + last.y) / 2, { steps: 8 });
+  await page.mouse.move(first.x, first.y, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const selected = await page.evaluate(() => window.roamAlphaAPI.ui.multiselect.getSelected().map((s) => s["block-uid"]));
+  await page.mouse.click(first.bx, first.by, { button: "right" });
+  await H.waitFor(page, () => [...document.querySelectorAll(".bp3-menu li .bp3-menu-item")].some((e) => /^(Plugins|Extensions)/.test(e.textContent)), undefined, 5000);
+  await page.waitForTimeout(300);
+  const item = (label) => page.evaluate((label) => {
+    const e = [...document.querySelectorAll(".bp3-menu li .bp3-menu-item")].find((x) => x.textContent.startsWith(label));
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, label);
+  const plugins = (await item("Plugins")) ?? (await item("Extensions"));
+  await page.mouse.move(plugins.x, plugins.y, { steps: 4 });
+  await page.waitForTimeout(600);
+  const entry = await item("AI Context Packer: Copy selection as AI context");
+  c.check("Copy selection as AI context is in the multi-select menu", !!entry);
+  // Records what the extension writes; the write itself still goes to the clipboard.
+  await page.evaluate(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    window.__acpCopied = [];
+    navigator.clipboard.writeText = (text) => (window.__acpCopied.push(text), write(text));
+  });
+  await page.mouse.move(entry.x, plugins.y, { steps: 6 });
+  await page.mouse.move(entry.x, entry.y, { steps: 6 });
+  await page.mouse.click(entry.x, entry.y);
+  await H.waitFor(page, () => !!document.querySelector(".acp-toast"), undefined, 8000);
+  const menuToast = await page.evaluate(() => document.querySelector(".acp-toast")?.textContent ?? "no toast");
+  const menuCopy = await page.evaluate(() => {
+    delete navigator.clipboard.writeText;
+    return window.__acpCopied.join("\n");
+  });
+  if (mediaDir) await H.lightAndDark(page, `${mediaDir}/e2e-copy-selection`);
+  c.check(
+    "the real multi-select menu entry copies every selected block (Depot PR #1577)",
+    selected.length >= 2 && /Copied|已复制/.test(menuToast) && ["Launch plan for Nimbus Notes", "write the onboarding email", "Archive of old ideas"].every((x) => menuCopy.includes(x)) && !menuCopy.includes("confidential numbers"),
+    { selected: selected.length, menuToast, menuCopy: menuCopy.slice(0, 300) },
+  );
+
   await H.teardownChecks(page, c, { slug: SLUG, prefix: PREFIX, apiName: API, expectedRoots: 1 });
 }

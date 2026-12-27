@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 — 2026-12-27
+
+- Fixed: “Copy selection as AI context” in the multi-select menu copied nothing, because Roam clears the selection before the command runs.
+
 ## 1.0.1 — 2026-12-25
 
 - Fixed: a reference to, or embed of, a block on a redacted page (under `private/`, or with a redaction tag in its attributes) now shows `[redacted]`. This also applies to the `get_visible_outline` and `pack_context` AI tools.

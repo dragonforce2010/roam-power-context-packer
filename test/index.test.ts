@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import extension, { topLevelSelection } from "../src/index";
 import { fakeRoam, flush, resetDom, roamShell } from "./shared/fake-roam";
 
@@ -6,7 +6,10 @@ beforeEach(() => {
   resetDom();
   roamShell();
 });
-afterEach(() => extension.onunload());
+afterEach(() => {
+  extension.onunload();
+  vi.unstubAllGlobals();
+});
 
 describe("lifecycle", () => {
   it("registers commands, menus and AI tools once even when loaded twice", async () => {
@@ -47,5 +50,47 @@ describe("selection", () => {
   it("keeps only top-level selected blocks", () => {
     const parents: Record<string, string[]> = { a: [], b: ["a"], c: [], d: ["c", "x"] };
     expect(topLevelSelection(["a", "b", "c", "d"], (uid) => parents[uid])).toEqual(["a", "c"]);
+  });
+
+  /** Loads the extension on a graph of top-level blocks and records what it copies. */
+  const loadWithClipboard = async (selected: string[]) => {
+    const roam = fakeRoam();
+    const api = (window as unknown as { roamAlphaAPI: { pull: unknown } }).roamAlphaAPI;
+    api.pull = (_: string, [, uid]: [string, string]) => ({ ":block/uid": uid, ":block/string": `text of ${uid}` });
+    roam.selected = selected;
+    const copied: string[] = [];
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: async (text: string) => void copied.push(text) } });
+    extension.onload(roam.args);
+    await flush();
+    const entry = roam.menus.msContextMenu.get("AI Context Packer: Copy selection as AI context") as unknown as { callback: (c?: unknown) => void };
+    return { roam, copied, entry };
+  };
+
+  it("'Copy selection as AI context' uses the blocks Roam passes, because the selection is already cleared (Depot #1577)", async () => {
+    // Seen in Roam: clicking a multi-select menu entry clears the selection before the callback runs,
+    // so the real menu entry copied nothing.
+    const { copied, entry } = await loadWithClipboard([]);
+    entry.callback({ blocks: [{ "block-uid": "aaaaaaaaa" }, { "block-uid": "bbbbbbbbb" }] });
+    await flush();
+    expect(copied).toHaveLength(1);
+    expect(copied[0]).toContain("text of aaaaaaaaa");
+    expect(copied[0]).toContain("text of bbbbbbbbb");
+  });
+
+  it("still reads the live selection when Roam passes no blocks", async () => {
+    const { roam, copied, entry } = await loadWithClipboard(["aaaaaaaaa"]);
+    entry.callback();
+    roam.commands.get("AI Context Packer: Copy selected blocks as AI context")!();
+    await flush();
+    expect(copied).toHaveLength(2);
+    for (const text of copied) expect(text).toContain("text of aaaaaaaaa");
+  });
+
+  it("copies nothing and says so when nothing is selected", async () => {
+    const { copied, entry } = await loadWithClipboard([]);
+    entry.callback({ blocks: [] });
+    await flush();
+    expect(copied).toHaveLength(0);
+    expect(document.querySelector(".acp-toast")!.textContent).toContain("select blocks first");
   });
 });

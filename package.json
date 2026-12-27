@@ -1,6 +1,6 @@
 {
   "name": "roam-power-context-packer",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Fold-aware, token-counted, redacted context packs of your Roam notes for any AI.",
   "license": "MIT",
