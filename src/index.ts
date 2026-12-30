@@ -20,7 +20,7 @@ import { settingsCss } from "./ui/settings-panel";
 import { SettingsTab } from "./ui/SettingsTab";
 import css from "./ui/styles.css";
 
-export const VERSION = "1.0.2";
+export const VERSION = "1.0.3";
 const INSTANCE = "__roamContextPacker";
 const API_NAME = "roamContextPacker";
 const TOOL_MAX_CHARS = 40_000;

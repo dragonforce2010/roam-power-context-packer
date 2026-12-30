@@ -49,8 +49,8 @@ export const InputGroup = ({ value, defaultValue, placeholder, onChange, onKeyDo
     onBlur: onBlur as () => void,
     "aria-label": rest["aria-label"] as string,
   });
-export const TextArea = ({ value, onChange, onKeyDown, readOnly, placeholder, className, ...rest }: Props) =>
-  React.createElement("textarea", { value: value as string, onChange: onChange as () => void, onKeyDown: onKeyDown as () => void, readOnly: readOnly as boolean, placeholder: placeholder as string, className: className as string, "aria-label": rest["aria-label"] as string });
+export const TextArea = ({ value, onChange, onKeyDown, onBlur, readOnly, placeholder, className, ...rest }: Props) =>
+  React.createElement("textarea", { value: value as string, onChange: onChange as () => void, onKeyDown: onKeyDown as () => void, onBlur: onBlur as () => void, readOnly: readOnly as boolean, placeholder: placeholder as string, className: className as string, "aria-label": rest["aria-label"] as string });
 export const HTMLSelect = ({ value, options, onChange, ...rest }: Props) =>
   React.createElement(
     "select",

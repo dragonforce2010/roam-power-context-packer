@@ -64,6 +64,8 @@ export interface Graph {
   /** Blocks whose `:block/refs` directly contain the page/block. */
   referencingBlocks(uid: string): string[];
   allPages(): PageInfo[];
+  /** Titles only: much cheaper than `allPages()` on large graphs. */
+  pageTitles(): string[];
   currentUserUid(): string | null;
   createBlock(parentUid: string, order: Order, block: BlockPatch & { string: string; uid?: string }): Promise<string>;
   updateBlock(uid: string, patch: BlockPatch): Promise<void>;
@@ -179,6 +181,9 @@ export function roamGraph(): Graph {
         const rows = (api().q("[:find ?u ?t :where [?p :node/title ?t] [?p :block/uid ?u]]") ?? []) as [string, string][];
         return rows.map(([uid, title]) => ({ uid, title, createTime: 0, editTime: 0 }));
       }
+    },
+    pageTitles() {
+      return ((api().q("[:find ?t :where [_ :node/title ?t]]") ?? []) as [string][]).map(([title]) => title);
     },
     currentUserUid() {
       try {

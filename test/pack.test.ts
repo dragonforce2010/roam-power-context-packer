@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_OPTIONS, pack, type PackOptions } from "../src/pack";
+import { attachmentName, DEFAULT_OPTIONS, invalidPatterns, pack, type PackOptions } from "../src/pack";
 import { estimateTokens } from "../src/tokens";
+import { parseRefs } from "../src/core/roam-syntax";
 import { FakeGraph } from "./shared/fake-graph";
 import samples from "./token-samples.json";
 
@@ -176,5 +177,69 @@ describe("token estimate (AC-5)", () => {
       const estimate = estimateTokens(text);
       expect(Math.abs(estimate - expected) / expected, `${name}: ${estimate} vs ${expected}`).toBeLessThanOrEqual(0.15);
     }
+  });
+});
+
+// Roam Depot PR #1577, follow-up after the first release.
+describe("follow-up fixes (#1577)", () => {
+  /** The references Roam really stores for these spellings; reading the text alone misses them. */
+  const roamRefs = (text: string) => [...[...text.matchAll(/[*^,]#(private[*.]*)/g)].map((m) => m[1]), ...parseRefs(text).pages];
+  const likeRoam = () => {
+    g.page("private");
+    g.page("private**"); // what Roam creates for **#private** (seen in Roam)
+    g.referencingBlocks = (uid) => g.allBlocks().filter((b) => roamRefs(b.string).includes(g.pageTitle(uid) ?? "")).map((b) => b.uid);
+  };
+
+  it("redacts every block Roam links to a redaction tag, however the tag is written", () => {
+    likeRoam();
+    const p = g.page("Journal", ["salary **#private**", ["raise"], "scan ^^#private^^", "notes,#private", "lunch"]);
+    const result = pack(g, [{ uid: p }], opts());
+    expect(result.text).toBe("# Journal\n\n- [redacted]\n- [redacted]\n- [redacted]\n- lunch");
+    expect(result.redacted).toBe(3);
+  });
+
+  it("applies the same check to references, children of tagged blocks and page attributes", () => {
+    likeRoam();
+    const secret = g.children(g.page("Journal", ["salary 123k **#private**", ["raise 5k"]]))[0];
+    const client = g.children(g.page("Client Acme", ["Tags:: **#private**", "contract value"]))[1].uid;
+    const p = g.page("P", [`a ((${secret.uid}))`, `b ((${secret.childUids[0]}))`, `c ((${client}))`]);
+    expect(pack(g, [{ uid: p }], opts()).text).toBe("# P\n\n- a [redacted]\n- b [redacted]\n- c [redacted]");
+  });
+
+  it("an attribute that is only named like a tag does not redact its whole page", () => {
+    const p = g.page("P", ["private:: no", "visible"]);
+    expect(pack(g, [{ uid: p }], opts()).text).toContain("visible");
+  });
+
+  it("redacts emails, phones, keys and custom patterns in page titles", () => {
+    const strict = opts({ redactEmails: true, redactPhones: true, customRegex: ["ORD-\\d+"], backlinks: 5, includeUids: false });
+    const p = g.page("ann@example.com ORD-12345", ["hello"]);
+    g.page("Call +1 (415) 555-0100 sk-abcdefghijklmnop1234", ["about [[ann@example.com ORD-12345]]"]);
+    const block = g.children(p)[0].uid;
+    for (const format of ["markdown", "xml", "json"] as const)
+      for (const uid of [p, block]) {
+        const out = pack(g, [{ uid }], { ...strict, format }).text;
+        expect(out).toContain("[redacted email] [redacted]");
+        expect(out).not.toMatch(/ann@|ORD-|555-0100|sk-abc/);
+      }
+    const page = g.page("private/bob@example.com", ["x"]);
+    expect(pack(g, [{ uid: page }], strict).text).toMatch(/^# .*\[redacted email\]\n\n\[redacted page\]$/);
+    expect(pack(g, [{ uid: page }], strict).text).not.toContain("bob@");
+  });
+
+  it("keeps $ sequences from the notes when a prompt template is used", () => {
+    const p = g.page("P", ["costs $$5 $& $1 $`"]);
+    expect(pack(g, [{ uid: p }], opts({ prompt: "Read: {{context}}" })).text).toBe("Read: # P\n\n- costs $$5 $& $1 $`");
+  });
+
+  it("a stray % in an attachment URL does not break the pack", () => {
+    const base = "https://firebasestorage.googleapis.com/v0/b/x/o/imgs%2Fapp%2F";
+    expect(attachmentName(`${base}100% done.pdf?alt=media`)).toBe("100% done.pdf");
+    const p = g.page("P", [`file ${base}rate%zz.pdf?alt=media&token=t`, "after"]);
+    expect(pack(g, [{ uid: p }], opts()).text).toBe("# P\n\n- file [attachment: rate%zz.pdf]\n- after");
+  });
+
+  it("names the custom patterns that are not valid", () => {
+    expect(invalidPatterns(["ORD-\\d+", "(", "[a-"]).map((x) => x.source)).toEqual(["(", "[a-"]);
   });
 });

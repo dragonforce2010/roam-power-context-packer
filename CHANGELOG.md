@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.3 — 2026-12-30
+
+- Fixed: blocks tagged as `**#private**`, `^^#private^^` or `notes,#private` were not redacted. The check now uses Roam's own references instead of the text alone.
+- Fixed: keys, emails, phone numbers and custom patterns are now redacted in page titles too.
+- Custom patterns are saved when you leave the field or close the settings. An invalid pattern is reported there and in the packer; before, it was ignored without a word.
+- Fixed: `$$` in your notes became `$` when the prompt template contained `{{context}}`.
+- Fixed: a stray `%` in an attachment link made the whole pack fail.
+
 ## 1.0.2 — 2026-12-27
 
 - Fixed: “Copy selection as AI context” in the multi-select menu copied nothing, because Roam clears the selection before the command runs.

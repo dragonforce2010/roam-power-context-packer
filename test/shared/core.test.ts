@@ -110,6 +110,36 @@ describe("roam syntax", () => {
     expect(removePageRef("#inbox", "inbox")).toBe("");
   });
 
+  // Roam Depot PR #1576: the clean-up after removing a reference ran on the whole block.
+  it("removePageRef only tidies around the removed reference (#1576)", () => {
+    const code = "```python\ndef f():\n    if x:\n        return g()\n```";
+    expect(removePageRef(`fix bug #inbox\n${code}`, "inbox")).toBe(`fix bug\n${code}`);
+    expect(removePageRef(`#inbox\n${code}`, "inbox")).toBe(code);
+    expect(removePageRef("call init() #inbox", "inbox")).toBe("call init()");
+    expect(removePageRef("a  b `x  ()` #inbox c  d", "inbox")).toBe("a  b `x  ()` c  d");
+    expect(removePageRef("  untouched  text () ", "inbox")).toBe("  untouched  text () ");
+    expect(removePageRef("list\n    indented #inbox\n    #inbox next", "inbox")).toBe("list\n    indented\n    next");
+  });
+
+  it("removePageRef leaves no debris next to the removed reference (#1576)", () => {
+    expect(removePageRef("call Ann (#inbox) today", "inbox")).toBe("call Ann today");
+    expect(removePageRef("call Ann ( #inbox #inbox )", "inbox")).toBe("call Ann");
+    expect(removePageRef("call Ann #inbox, then Bob", "inbox")).toBe("call Ann, then Bob");
+    expect(removePageRef("(#inbox maybe)", "inbox")).toBe("(maybe)");
+    expect(removePageRef(" #inbox  #[[inbox]] ", "inbox")).toBe("");
+  });
+
+  // Roam Depot PR #1576 (follow-up): references inside queries and nested links were edited too.
+  it("removePageRef leaves queries and nested links alone (#1576)", () => {
+    const query = "{{[[query]]: {and: [[inbox]] {not: #done}}}}";
+    expect(removePageRef(`${query} #inbox`, "inbox")).toBe(query);
+    expect(removePageRef("{{query: {or: #inbox [[later]]}}} call Ann #inbox", "inbox")).toBe("{{query: {or: #inbox [[later]]}}} call Ann");
+    expect(removePageRef("read [[Project [[inbox]]]] #inbox", "inbox")).toBe("read [[Project [[inbox]]]]");
+    expect(removePageRef("read #[[Project [[inbox]]]] and [[Plan #inbox]]", "inbox")).toBe("read #[[Project [[inbox]]]] and [[Plan #inbox]]");
+    expect(removePageRef("{{[[TODO]]}} call Ann #inbox", "inbox")).toBe("{{[[TODO]]}} call Ann");
+    expect(removePageRef("#[[a [[b]]]] x", "a [[b]]")).toBe("x");
+  });
+
   it("detects and converts task markers", () => {
     expect(taskState("{{[[TODO]]}} a")).toBe("todo");
     expect(taskState("{{[[DONE]]}} a")).toBe("done");

@@ -146,5 +146,61 @@ export async function run({ page, c, H, mediaDir }) {
     { selected: selected.length, menuToast, menuCopy: menuCopy.slice(0, 300) },
   );
 
+  // Depot PR #1577, follow-up ------------------------------------------------------------------
+  const spelled = await H.demoPage(page, {
+    title: "Context Packer ann@example.com",
+    plugin: "AI Context Packer",
+    demo: "tags in other spellings, an email in the title",
+    blocks: ["Fictional salary 111 **#private**", "Fictional salary 222 ^^#private^^", "Fictional notes 333,#private", "Costs $$5 and code ORD-12345", "File https://firebasestorage.googleapis.com/v0/b/demo/o/imgs%2Fapp%2Fdemo%2Frate%zz.pdf?alt=media&token=fictional-token"],
+  });
+  await page.waitForTimeout(1200);
+  const odd = await page.evaluate(([api, uid]) => {
+    try {
+      return window[api].pack([uid], { redactEmails: true, prompt: "Read this: {{context}}" }).text;
+    } catch (e) {
+      return `error ${e}`;
+    }
+  }, [API, spelled.uid]);
+  c.check("**#private**, ^^#private^^ and notes,#private are redacted (#1577)", !/111|222|333/.test(odd) && (odd.match(/^- \[redacted\]$/gm) ?? []).length === 3, odd);
+  c.check("an email in the page title is redacted (#1577)", odd.includes("# Context Packer [redacted email]") && !odd.includes("ann@"), odd);
+  c.check("$$ survives a prompt template and a stray % does not break the pack (#1577)", odd.startsWith("Read this: #") && odd.includes("Costs $$5") && odd.includes("[attachment: rate%zz.pdf]"), odd);
+
+  const patterns = '.rm-modal-dialog--settings textarea[aria-label^="Custom patterns"], .rm-modal-dialog--settings textarea[aria-label^="自定义规则"]';
+  const openPatterns = async () => {
+    await page.evaluate((id) => window.roamAlphaAPI.depot.openSettings({ id }), H.devId(SLUG));
+    await page.waitForFunction((sel) => !!document.querySelector(sel), patterns, { timeout: 10000 });
+    await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: "center" }), patterns);
+    await H.clickStable(page, patterns, "custom patterns");
+    await page.evaluate((sel) => document.querySelector(sel).select(), patterns);
+  };
+  const closeSettings = async () => {
+    // Not Escape: in a text field the test browser's Vimium takes it to leave the field.
+    await H.clickStable(page, ".rm-modal-dialog--settings .bp3-icon-cross", "close settings");
+    await page.waitForFunction(() => !document.querySelector(".rm-modal-dialog--settings"), undefined, { timeout: 10000 });
+    await page.waitForTimeout(400);
+  };
+  await openPatterns();
+  await page.keyboard.type("ORD-\\d+");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("(unclosed");
+  await page.waitForTimeout(300);
+  const warning = await page.evaluate(() => document.querySelector(".acp-settings-error")?.textContent ?? "");
+  c.check("an invalid custom pattern is reported while typing (#1577)", /Line 2|第 2 行/.test(warning) && warning.includes("(unclosed"), warning);
+  if (mediaDir) await page.screenshot({ path: `${mediaDir}/e2e-settings-pattern.png` });
+  await closeSettings();
+  const saved = await page.evaluate(([api, uid]) => window[api].pack([uid]).text, [API, spelled.uid]);
+  c.check("custom patterns are saved by closing the settings (#1577)", saved.includes("code [redacted]") && !saved.includes("ORD-12345"), saved);
+  await page.evaluate(([api, uid]) => window[api].open([uid]), [API, spelled.uid]);
+  await H.waitFor(page, () => !!document.querySelector(".acp-stats"), undefined, 8000);
+  await page.waitForTimeout(600);
+  const stats = await page.evaluate(() => document.querySelector(".acp-stats")?.textContent ?? "");
+  c.check("the packer says that an invalid pattern is ignored (#1577)", /1 invalid custom pattern ignored|已忽略 1 条/.test(stats), stats);
+  if (mediaDir) await H.lightAndDark(page, `${mediaDir}/e2e-invalid-pattern`);
+  await page.keyboard.press("Escape");
+  await H.waitFor(page, () => !document.querySelector(".acp-dialog"), undefined, 5000);
+  await openPatterns();
+  await page.keyboard.press("Backspace");
+  await closeSettings();
+
   await H.teardownChecks(page, c, { slug: SLUG, prefix: PREFIX, apiName: API, expectedRoots: 1 });
 }

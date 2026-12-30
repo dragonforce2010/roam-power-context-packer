@@ -13,7 +13,7 @@ export type FieldSpec<S extends Schema> =
   | { kind: "switch"; name: keyof S & string; label: string; description?: string }
   | { kind: "select"; name: keyof S & string; label: string; options: { value: string; label: string }[]; description?: string }
   | { kind: "text"; name: keyof S & string; label: string; placeholder?: string; description?: string }
-  | { kind: "textarea"; name: keyof S & string; label: string; placeholder?: string; description?: string; rows?: number }
+  | { kind: "textarea"; name: keyof S & string; label: string; placeholder?: string; description?: string; rows?: number; validate?: (value: string) => string | null }
   | { kind: "number"; name: keyof S & string; label: string; min: number; max: number; step?: number; description?: string }
   | { kind: "custom"; label: string; description?: string; render: () => React.ReactNode }
   | { kind: "heading"; label: string };
@@ -25,23 +25,9 @@ export function useStoreVersion<S extends Schema>(store: SettingsStore<S>): numb
   return version;
 }
 
-function TextField({ value, placeholder, rows, onCommit, multiline }: { value: string; placeholder?: string; rows?: number; multiline?: boolean; onCommit: (value: string) => void }) {
+function TextField({ value, placeholder, onCommit }: { value: string; placeholder?: string; onCommit: (value: string) => void }) {
   const [draft, setDraft] = React.useState(value);
   React.useEffect(() => setDraft(value), [value]);
-  if (multiline)
-    return (
-      <TextArea
-        value={draft}
-        rows={rows ?? 3}
-        fill
-        placeholder={placeholder}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) onCommit(draft);
-        }}
-        aria-label={placeholder}
-      />
-    );
   return (
     <InputGroup
       value={draft}
@@ -53,6 +39,40 @@ function TextField({ value, placeholder, rows, onCommit, multiline }: { value: s
         if (event.key === "Enter") onCommit(draft);
       }}
     />
+  );
+}
+
+/** Saves when it loses focus, when the dialog closes and on Cmd/Ctrl+Enter; `validate` messages show while typing. */
+function TextAreaField({ value, label, placeholder, rows, validate, prefix, onCommit }: { value: string; label: string; placeholder?: string; rows?: number; validate?: (value: string) => string | null; prefix: string; onCommit: (value: string) => void }) {
+  const [draft, setDraft] = React.useState(value);
+  React.useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    if (draft !== value) onCommit(draft);
+  };
+  const latest = React.useRef(commit);
+  latest.current = commit;
+  React.useEffect(() => () => latest.current(), []); // React fires no blur when Roam closes the settings dialog
+  const problem = validate?.(draft) ?? null;
+  return (
+    <>
+      <TextArea
+        value={draft}
+        rows={rows ?? 3}
+        fill
+        placeholder={placeholder}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) commit();
+        }}
+        aria-label={label}
+      />
+      {problem && (
+        <div className={`${prefix}-settings-error`} role="alert">
+          {problem}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -78,7 +98,7 @@ export function SettingsPanel<S extends Schema>({ store, prefix, intro, fields }
             case "text":
               return <TextField value={String(store.get(field.name))} placeholder={field.placeholder} onCommit={(value) => set(field.name, value)} />;
             case "textarea":
-              return <TextField multiline rows={field.rows} value={String(store.get(field.name))} placeholder={field.placeholder} onCommit={(value) => set(field.name, value)} />;
+              return <TextAreaField prefix={prefix} label={field.label} rows={field.rows} validate={field.validate} value={String(store.get(field.name))} placeholder={field.placeholder} onCommit={(value) => set(field.name, value)} />;
             case "number":
               return (
                 <InputGroup
@@ -116,6 +136,7 @@ export function settingsCss(prefix: string): string {
 .${prefix}-settings-row { margin: 0 0 12px; }
 .${prefix}-settings-label { color: #f5f8fa; font-weight: 600; margin-bottom: 4px; }
 .${prefix}-settings-help { color: #a7b6c2; font-size: 12px; margin-top: 3px; }
+.${prefix}-settings-error { color: #ffb3a7; font-size: 12px; margin-top: 6px; padding: 5px 9px; border-left: 3px solid #e76a6e; border-radius: 4px; background: rgba(231,106,110,.14); white-space: pre-line; overflow-wrap: anywhere; }
 .${prefix}-settings .bp3-control { color: #f5f8fa; margin-bottom: 0; }
 .${prefix}-settings .bp3-input, .${prefix}-settings textarea { background: #30404d; color: #f5f8fa; box-shadow: inset 0 0 0 1px rgba(16,22,26,.6); }
 .${prefix}-settings .bp3-html-select select { background: #394b59; color: #f5f8fa; }

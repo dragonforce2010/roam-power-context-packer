@@ -103,29 +103,84 @@ export function parseRefs(text: string): ParsedRefs {
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * Removes every reference to `title` (`#title`, `#[[title]]`, `[[title]]`) outside code,
- * then tidies the whitespace left behind. Other text is untouched.
+ * Joins the text before and after a removed reference: one space where there were two, no space at
+ * a line edge or before punctuation, no empty `()`. Only characters next to the reference change.
+ */
+function closeGap(before: string, after: string): [string, string] {
+  let left = before.replace(/[ \t]+$/, "");
+  let right = after.replace(/^[ \t]+/, "");
+  let spaceLeft = left.length < before.length;
+  let spaceRight = right.length < after.length;
+  if (left.endsWith("(") && right.startsWith(")")) {
+    const outerLeft = left.slice(0, -1);
+    const outerRight = right.slice(1);
+    left = outerLeft.replace(/[ \t]+$/, "");
+    right = outerRight.replace(/^[ \t]+/, "");
+    spaceLeft = left.length < outerLeft.length;
+    spaceRight = right.length < outerRight.length;
+  }
+  if (!left.trim()) return ["", right.replace(/^\s+/, "")];
+  if (!right.trim()) return [left.trimEnd(), ""];
+  if (right.startsWith("\n")) return [left, right];
+  if (left.endsWith("\n")) return [left + (/[ \t]*$/.exec(before)?.[0] ?? ""), right]; // keep the line's indentation
+  if (/[([{]$/.test(left) || /^[)\]},.;:!?]/.test(right)) return [left, right];
+  return [spaceLeft || spaceRight ? `${left} ` : left, right];
+}
+
+/** Ranges of `{{[[query]]: ...}}` components; an unclosed one runs to the end of the text. */
+function queryRanges(text: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  const open = /\{\{\s*(?:\[\[query\]\]|query)\s*:/gi;
+  let match: RegExpExecArray | null;
+  while ((match = open.exec(text))) {
+    let depth = 0;
+    let end = match.index;
+    do {
+      if (text[end] === "{") depth++;
+      else if (text[end] === "}") depth--;
+      end++;
+    } while (depth > 0 && end < text.length);
+    ranges.push([match.index, end]);
+    open.lastIndex = end;
+  }
+  return ranges;
+}
+
+/** Ranges of outermost `[[links]]` to other pages than `title`; a reference inside one is part of that page's name. */
+function otherLinkRanges(text: string, title: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (let i = text.indexOf("[["); i >= 0; i = text.indexOf("[[", i)) {
+    const read = readBracketed(text, i);
+    if (read && read.title !== title) ranges.push([i, read.end]);
+    i = read ? read.end : i + 1;
+  }
+  return ranges;
+}
+
+/**
+ * Removes every reference to `title` (`#title`, `#[[title]]`, `[[title]]`) outside code, queries
+ * and links to other pages, and closes the gap each one leaves. All other text is untouched.
  */
 export function removePageRef(text: string, title: string): string {
-  const code = codeRanges(text);
+  const skip = [...codeRanges(text), ...queryRanges(text), ...otherLinkRanges(text, title)];
   const t = escapeRegExp(title);
   const pattern = new RegExp(`#\\[\\[${t}\\]\\]|\\[\\[${t}\\]\\]|#${t}(?![^\\s,.;:!?()\\[\\]{}"'\`^*~=<>|\\\\])`, "g");
   let result = "";
   let last = 0;
   let match: RegExpExecArray | null;
+  const gaps: [number, number][] = [];
   while ((match = pattern.exec(text))) {
-    if (inRanges(match.index, code)) continue;
+    if (inRanges(match.index, skip)) continue;
     if (match[0].startsWith("#") && !match[0].startsWith("#[[") && match.index > 0 && !/[\s([{]/.test(text[match.index - 1])) continue;
-    result += text.slice(last, match.index);
-    last = match.index + match[0].length;
+    gaps.push([match.index, match.index + match[0].length]);
+  }
+  for (const [start, end] of gaps) {
+    const [left, right] = closeGap(result + text.slice(last, start), text.slice(end));
+    result = left;
+    last = text.length - right.length;
   }
   result += text.slice(last);
-  return result
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/[ \t]+$/gm, "")
-    .replace(/^[ \t]+/, "")
-    .replace(/\(\s*\)/g, "")
-    .trim();
+  return result.trim() ? result : "";
 }
 
 export const TODO_MARKER = "{{[[TODO]]}}";

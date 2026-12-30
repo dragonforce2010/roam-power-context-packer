@@ -112,6 +112,7 @@ declare module "@blueprintjs/core" {
     style?: CSSProperties;
     onChange?: (event: ChangeEvent<HTMLTextAreaElement>) => void;
     onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+    onBlur?: () => void;
     "aria-label"?: string;
   }>;
   export const HTMLSelect: ComponentType<{ value?: string; minimal?: boolean; fill?: boolean; className?: string; options: { value: string; label: string }[]; onChange?: (event: ChangeEvent<HTMLSelectElement>) => void; "aria-label"?: string }>;

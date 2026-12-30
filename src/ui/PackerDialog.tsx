@@ -3,7 +3,7 @@ import React from "react";
 import type { Graph } from "../core/graph";
 import { fill } from "../core/i18n";
 import type { SettingsStore } from "../core/settings-store";
-import { pack, type Source } from "../pack";
+import { invalidPatterns, pack, type Source } from "../pack";
 import { FOLDS, FORMATS, optionsFrom, type Settings } from "../settings";
 import type { Strings } from "../strings";
 import { formatTokens } from "../tokens";
@@ -66,6 +66,7 @@ export function PackerDialog({ graph, store, t, copy, register }: { graph: Graph
   const optionsKey = JSON.stringify(options);
   const result = React.useMemo(() => (isOpen ? pack(graph, sources, JSON.parse(optionsKey) as typeof options) : null), [isOpen, graph, sources, optionsKey]);
   const ratio = result ? Math.min(1, result.tokens / options.budget) : 0;
+  const invalid = isOpen ? invalidPatterns(options.customRegex).length : 0;
   const over = result ? result.tokens > options.budget : false;
   const move = (index: number) => setSources((list) => (index <= 0 ? list : [...list.slice(0, index - 1), list[index], list[index - 1], ...list.slice(index + 1)]));
 
@@ -134,6 +135,7 @@ export function PackerDialog({ graph, store, t, copy, register }: { graph: Graph
           <div className="acp-stats">
             {result && fill(s.stats, { tokens: formatTokens(result.tokens), blocks: result.blocks, redacted: result.redacted, folded: result.folded })}
             {over && <span className="acp-over"> · {s.overBudget}</span>}
+            {invalid > 0 && <span className="acp-over"> · {fill(s.invalidIgnored, { n: invalid })}</span>}
             {result && result.trimmed.length > 0 && <span className="acp-muted"> · {result.trimmed.join("; ")}</span>}
           </div>
           <pre className="acp-preview" tabIndex={0}>

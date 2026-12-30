@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27T11:26:47.244Z",
+  "date": "2026-12-30T17:46:31.359Z",
   "results": [
     {
       "name": "installs as developer extension",
@@ -9,7 +9,7 @@
     {
       "name": "single UI after install (1 root(s))",
       "ok": true,
-      "detail": "{\"roots\":1,\"styles\":1,\"nodes\":0,\"classes\":[],\"api\":\"object\"}"
+      "detail": "{\"roots\":1,\"styles\":1,\"nodes\":46,\"classes\":[],\"api\":\"object\"}"
     },
     {
       "name": "single UI after reload (Roam loads twice)",
@@ -59,12 +59,12 @@
     {
       "name": "AI tools get_visible_outline and pack_context are advertised to agents",
       "ok": true,
-      "detail": "{\"aiUserDisplayName\":null,\"starredPages\":[],\"homepage\":null,\"extensionTools\":[{\"tool\":\"dragonforce2010+roam-power-inbox-triage+1576/list_inbox\",\"description\":\"Lists the blocks waiting in the user's Ro"
+      "detail": "{\"aiUserDisplayName\":null,\"starredPages\":[],\"homepage\":null,\"extensionTools\":[{\"tool\":\"http://127.0.0.1:8790/context-packer//get_visible_outline\",\"description\":\"Returns a Roam page or block as an outl"
     },
     {
       "name": "calling get_visible_outline through Roam's agent bridge returns the redacted outline",
       "ok": true,
-      "detail": "{\"ok\":true,\"out\":\"{\\\"tool\\\":\\\"http://127.0.0.1:8790/context-packer//get_visible_outline\\\",\\\"result\\\":{\\\"outline\\\":\\\"# Context Packer Demo\\\\n\\\\n- Plugin: AI Context Packer\\\\n- Type: Plugin Demo\\\\n- Demo: fold-aware, redacted AI context\\\\n- Launch plan for Nimbus Notes\\\\n  - Goal: ship the beta to 200 testers\\\\n  - [ ] write the onboarding email\\\\n  - Risks\\\\n    - sync conflicts on slow networks\\\\n    - pricing page not final\\\\n- Archive of old ideas\\\\n  - (3 folded blocks)\\\\n- [redacted]\\\\n- Summary quoting [redacted]\\\\n- Health note quoting [redacted]\\\\n- Scan [attachment: whiteboard]\\\",\\\"tokens\\\":124,\\\"folded\\\":3,\\\"redacted\\\":3,\\\"truncated\\\":false},\\\"queriedAt\\\":\\\"2026-12-27T11:26:14.848Z\\\"}\"}"
+      "detail": "{\"ok\":true,\"out\":\"{\\\"tool\\\":\\\"http://127.0.0.1:8790/context-packer//get_visible_outline\\\",\\\"result\\\":{\\\"outline\\\":\\\"# Context Packer Demo\\\\n\\\\n- Plugin: AI Context Packer\\\\n- Type: Plugin Demo\\\\n- Demo: fold-aware, redacted AI context\\\\n- Launch plan for Nimbus Notes\\\\n  - Goal: ship the beta to 200 testers\\\\n  - [ ] write the onboarding email\\\\n  - Risks\\\\n    - sync conflicts on slow networks\\\\n    - pricing page not final\\\\n- Archive of old ideas\\\\n  - (3 folded blocks)\\\\n- [redacted]\\\\n- Summary quoting [redacted]\\\\n- Health note quoting [redacted]\\\\n- Scan [attachment: whiteboard]\\\",\\\"tokens\\\":124,\\\"folded\\\":3,\\\"redacted\\\":3,\\\"truncated\\\":false},\\\"queriedAt\\\":\\\"2026-12-30T17:46:13.108Z\\\"}\"}"
     },
     {
       "name": "packer dialog opens with the live preview",
@@ -89,7 +89,37 @@
     {
       "name": "the real multi-select menu entry copies every selected block (Depot PR #1577)",
       "ok": true,
-      "detail": "{\"selected\":7,\"menuToast\":\"已复制 ≈88 tokens（10 个块）\",\"menuCopy\":\"# Block from Context Packer Demo\\n\\n- Archive of old ideas\\n  - idea one\\n  - idea two\\n  - idea three\\n\\n# Block from Context Packer Demo\\n\\n- Launch plan for Nimbus Notes\\n  - Goal: ship the beta to 200 testers\\n  - [ ] write the onboarding email\\n  - Risks\\n    - sync conflicts on slow networks\\n    - pricing \"}"
+      "detail": "{\"selected\":7,\"menuToast\":\"已复制 ≈88 tokens（10 个块）\",\"menuCopy\":\"# Block from Context Packer Demo\\n\\n- Launch plan for Nimbus Notes\\n  - Goal: ship the beta to 200 testers\\n  - [ ] write the onboarding email\\n  - Risks\\n    - sync conflicts on slow networks\\n    - pricing page not final\\n\\n# Block from Context Packer Demo\\n\\n- Archive of old ideas\\n  - idea one\\n  - idea two\\n\"}"
+    },
+    {
+      "name": "**#private**, ^^#private^^ and notes,#private are redacted (#1577)",
+      "ok": true,
+      "detail": "Read this: # Context Packer [redacted email]\n\n- Plugin: AI Context Packer\n- Type: Plugin Demo\n- Demo: tags in other spellings, an email in the title\n- [redacted]\n- [redacted]\n- [redacted]\n- Costs $$5 and code ORD-12345\n- File [attachment: rate%zz.pdf]"
+    },
+    {
+      "name": "an email in the page title is redacted (#1577)",
+      "ok": true,
+      "detail": "Read this: # Context Packer [redacted email]\n\n- Plugin: AI Context Packer\n- Type: Plugin Demo\n- Demo: tags in other spellings, an email in the title\n- [redacted]\n- [redacted]\n- [redacted]\n- Costs $$5 and code ORD-12345\n- File [attachment: rate%zz.pdf]"
+    },
+    {
+      "name": "$$ survives a prompt template and a stray % does not break the pack (#1577)",
+      "ok": true,
+      "detail": "Read this: # Context Packer [redacted email]\n\n- Plugin: AI Context Packer\n- Type: Plugin Demo\n- Demo: tags in other spellings, an email in the title\n- [redacted]\n- [redacted]\n- [redacted]\n- Costs $$5 and code ORD-12345\n- File [attachment: rate%zz.pdf]"
+    },
+    {
+      "name": "an invalid custom pattern is reported while typing (#1577)",
+      "ok": true,
+      "detail": "第 2 行不是有效的正则表达式，不会脱敏任何内容：(unclosed"
+    },
+    {
+      "name": "custom patterns are saved by closing the settings (#1577)",
+      "ok": true,
+      "detail": "# Context Packer ann@example.com\n\n- Plugin: AI Context Packer\n- Type: Plugin Demo\n- Demo: tags in other spellings, an email in the title\n- [redacted]\n- [redacted]\n- [redacted]\n- Costs $$5 and code [redacted]\n- File [attachment: rate%zz.pdf]"
+    },
+    {
+      "name": "the packer says that an invalid pattern is ignored (#1577)",
+      "ok": true,
+      "detail": "≈67 tokens · 8 个块 · 脱敏 3 · 折叠 0 · 已忽略 1 条无效的自定义规则"
     },
     {
       "name": "disable leaves no styles, nodes, classes or API",

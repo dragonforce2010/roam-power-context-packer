@@ -87,8 +87,33 @@ const PHONE_PATTERN = /(?<![\w-])\+?\d[\d\s().-]{7,}\d(?![\w-])/g;
 const ATTACHMENT = /https:\/\/firebasestorage\.googleapis\.com\/[^\s)}\]]+/g;
 const CIPHER = /`cipher:v\d+:[^`]*`/g;
 
+/** Decodes the valid escapes and leaves the rest: a stray `%` makes `decodeURIComponent` throw. */
+const decodeUrl = (url: string) =>
+  url.replace(/(?:%[0-9a-f]{2})+/gi, (escapes) => {
+    try {
+      return decodeURIComponent(escapes);
+    } catch {
+      return escapes;
+    }
+  });
+
+/** Roam reads `**#private**` as a reference to the page `private**` and `#private.` as `private.` (seen in Roam). */
+const tagOf = (title: string) => title.replace(/[*_~^.,:;!?'"’”]+$/, "");
+
+/** The custom patterns that are not regular expressions; they redact nothing. */
+export function invalidPatterns(sources: string[]): { source: string; index: number; error: string }[] {
+  return sources.flatMap((source, index) => {
+    try {
+      new RegExp(source, "g");
+      return [];
+    } catch (error) {
+      return [{ source, index, error: error instanceof Error ? error.message : String(error) }];
+    }
+  });
+}
+
 export function attachmentName(url: string): string {
-  const path = decodeURIComponent(url.split("?")[0]).split("/").pop() ?? "file";
+  const path = decodeUrl(url.split("?")[0]).split("/").pop() ?? "file";
   return path.replace(/^-?[\w-]{8,}\./, "file.");
 }
 
@@ -97,29 +122,31 @@ export class Packer {
   private stats = { blocks: 0, redacted: 0, folded: 0 };
   private regexes: RegExp[];
   private redactedPages = new Map<string, boolean>();
+  /** Blocks whose `:block/refs` contain a redaction tag. */
+  private taggedBlocks: Set<string>;
 
   constructor(
     private readonly graph: Graph,
     private readonly options: PackOptions,
   ) {
-    this.regexes = options.customRegex
-      .map((source) => {
-        try {
-          return source.trim() ? new RegExp(source, "g") : null;
-        } catch {
-          return null;
-        }
-      })
-      .filter((r): r is RegExp => r !== null);
+    const invalid = new Set(invalidPatterns(options.customRegex).map((x) => x.source));
+    this.regexes = options.customRegex.filter((source) => source.trim() && !invalid.has(source)).map((source) => new RegExp(source, "g"));
+    const pages = options.redactTags.length ? graph.pageTitles().filter((title) => options.redactTags.includes(tagOf(title))) : [];
+    this.taggedBlocks = new Set(pages.flatMap((title) => graph.referencingBlocks(graph.pageUidByTitle(title) ?? "")));
   }
 
   /** True when the block itself, or one of its ancestors, carries a redaction tag. */
   isRedacted(uid: string): boolean {
     const chain = [...this.graph.ancestors(uid), uid];
-    return chain.some((id) => this.hasRedactTag(this.graph.block(id)?.string ?? ""));
+    return chain.some((id) => this.hasRedactTag(id, this.graph.block(id)?.string ?? ""));
   }
 
-  private hasRedactTag(text: string): boolean {
+  /** Roam's own references decide (`^^#private^^` and `notes,#private` are tags too); the text covers a block Roam has not indexed yet. */
+  private hasRedactTag(uid: string, text: string): boolean {
+    return this.taggedBlocks.has(uid) || this.mentionsRedactTag(text);
+  }
+
+  private mentionsRedactTag(text: string): boolean {
     if (!this.options.redactTags.length) return false;
     const pages = parseRefs(text.replace(CIPHER, "")).pages;
     return pages.some((p) => this.options.redactTags.includes(p));
@@ -135,7 +162,23 @@ export class Packer {
   private checkPage(pageUid: string): boolean {
     const title = this.graph.pageTitle(pageUid) ?? "";
     if (this.options.redactNamespaces.some((ns) => ns && title.toLowerCase().startsWith(ns.toLowerCase()))) return true;
-    return this.graph.children(pageUid).some((b) => /^[^:\n`]+::/.test(b.string) && this.hasRedactTag(b.string.replace(/^[^:\n`]+::/, "")));
+    return this.graph.children(pageUid).some((b) => {
+      const attribute = /^([^:\n`]+)::/.exec(b.string);
+      if (!attribute) return false;
+      // `private:: no` references the page "private" through its name, which is not a tag on this page.
+      const named = this.options.redactTags.includes(attribute[1].replace(/^\*\*|\*\*$/g, "").trim());
+      return (!named && this.taggedBlocks.has(b.uid)) || this.mentionsRedactTag(b.string.slice(attribute[0].length));
+    });
+  }
+
+  /** Keys, emails, phone numbers and custom patterns, for any text that ends up in the pack. */
+  private redactText(text: string): string {
+    let s = text;
+    if (this.options.redactKeys) s = s.replace(KEY_PATTERN, "[redacted key]");
+    if (this.options.redactEmails) s = s.replace(EMAIL_PATTERN, "[redacted email]");
+    if (this.options.redactPhones) s = s.replace(PHONE_PATTERN, "[redacted phone]");
+    for (const regex of this.regexes) s = s.replace(regex, "[redacted]");
+    return s;
   }
 
   /** Cleans Roam markup, resolves refs and applies text-level redaction. */
@@ -169,11 +212,7 @@ export class Packer {
       s = s.replace(ATTACHMENT, (url) => `[attachment: ${attachmentName(url)}]`);
     }
     if (!this.options.keepLinks) s = s.replace(/#?\[\[([^[\]]+)\]\]/g, "$1");
-    if (this.options.redactKeys) s = s.replace(KEY_PATTERN, "[redacted key]");
-    if (this.options.redactEmails) s = s.replace(EMAIL_PATTERN, "[redacted email]");
-    if (this.options.redactPhones) s = s.replace(PHONE_PATTERN, "[redacted phone]");
-    for (const regex of this.regexes) s = s.replace(regex, "[redacted]");
-    return s.trim();
+    return this.redactText(s).trim();
   }
 
   private countDescendants(node: TreeNode): number {
@@ -184,7 +223,7 @@ export class Packer {
     if (this.emitted.has(node.uid)) return null;
     this.emitted.add(node.uid);
     this.stats.blocks++;
-    if (this.hasRedactTag(node.string)) {
+    if (this.hasRedactTag(node.uid, node.string)) {
       this.stats.redacted++;
       return { text: "[redacted]", uid: node.uid, heading: null, children: [] };
     }
@@ -206,7 +245,7 @@ export class Packer {
   private section(uid: string, maxDepth: number, backlinks: number): OutSection[] {
     const sections: OutSection[] = [];
     if (this.graph.isPage(uid)) {
-      const title = this.graph.pageTitle(uid) ?? "";
+      const title = this.redactText(this.graph.pageTitle(uid) ?? "");
       if (this.isPageRedacted(uid)) {
         this.stats.redacted++;
         return [{ title, uid, kind: "page", redacted: true, nodes: [] }];
@@ -233,7 +272,7 @@ export class Packer {
           const tree = this.graph.tree(ref.uid, 1);
           const node = tree ? this.walk(tree, 1, 2) : null;
           if (!node) continue;
-          const crumbs = [ref.pageTitle ?? "", ...this.graph.ancestors(ref.uid).map((a) => this.clean(this.graph.block(a)?.string ?? "").slice(0, 40))].filter(Boolean).join(" › ");
+          const crumbs = [this.redactText(ref.pageTitle ?? ""), ...this.graph.ancestors(ref.uid).map((a) => this.clean(this.graph.block(a)?.string ?? "").slice(0, 40))].filter(Boolean).join(" › ");
           refNodes.push({ text: `${crumbs}: ${node.text}`, uid: node.uid, heading: null, children: node.children });
         }
         if (refNodes.length) sections.push({ title: `Linked references to ${title}`, uid, kind: "backlinks", redacted: false, nodes: refNodes });
@@ -242,18 +281,19 @@ export class Packer {
     }
     const block = this.graph.block(uid);
     if (!block) return sections;
+    const title = this.redactText(block.pageTitle ?? "");
     if (block.pageUid && this.isPageRedacted(block.pageUid)) {
       this.stats.redacted++;
-      return [{ title: block.pageTitle ?? "", uid, kind: "block", redacted: true, nodes: [] }];
+      return [{ title, uid, kind: "block", redacted: true, nodes: [] }];
     }
     if (this.isRedacted(uid)) {
       this.stats.redacted++;
       this.emitted.add(uid);
-      return [{ title: block.pageTitle ?? "", uid, kind: "block", redacted: false, nodes: [{ text: "[redacted]", uid, heading: null, children: [] }] }];
+      return [{ title, uid, kind: "block", redacted: false, nodes: [{ text: "[redacted]", uid, heading: null, children: [] }] }];
     }
     const tree = this.graph.tree(uid);
     const node = tree ? this.walk({ ...tree, open: true }, 0, maxDepth) : null;
-    if (node) sections.push({ title: block.pageTitle ?? "", uid, kind: "block", redacted: false, nodes: [node] });
+    if (node) sections.push({ title, uid, kind: "block", redacted: false, nodes: [node] });
     return sections;
   }
 
@@ -320,8 +360,9 @@ export function pack(graph: Graph, sources: Source[], options: PackOptions, maxC
   const trimmed: string[] = [];
   const attempt = () => {
     const { sections, stats } = packer.build(sources, depth, backlinks);
-    let text = render(sections, options);
-    if (options.prompt.trim()) text = options.prompt.includes("{{context}}") ? options.prompt.replace("{{context}}", text) : `${options.prompt.trim()}\n\n${text}`;
+    const result = render(sections, options);
+    let text = result;
+    if (options.prompt.trim()) text = options.prompt.includes("{{context}}") ? options.prompt.replace("{{context}}", () => result) : `${options.prompt.trim()}\n\n${text}`;
     return { text, stats };
   };
   let result = attempt();
