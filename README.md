@@ -1,14 +1,18 @@
 # Roam Power AI Context Packer
 
-**Turn pages and blocks into a clean, fold-aware, token-counted context pack for ChatGPT, Claude or any agent — with private blocks redacted. No API keys, nothing sent anywhere.**
+**Give ChatGPT or Claude your notes, not your secrets. Folded blocks stay folded, block refs become text, and #private turns into [redacted]. No API key, nothing is uploaded.**
 
-![Roam Power AI Context Packer](docs/media/hero.png)
+![Roam Power AI Context Packer](https://raw.githubusercontent.com/dragonforce2010/roam-power-context-packer/main/docs/media/market.gif)
+
+- 📋 **Right-click, copy, paste into any AI.** `((refs))` arrive as readable text.
+- 🕶️ **Private stays private.** `#private` blocks, pages under `private/` and API keys are masked.
+- 🧮 **Fits the model.** A live token count, and a budget it trims to.
 
 ▶ **[Watch the demo on YouTube](https://youtu.be/eQvk4QpCmp0)** · [All 10 Roam Power plugins in 50 seconds](https://youtu.be/i9vgICCSAX0)
 
-[简体中文说明](README.zh-CN.md)
+[简体中文说明](https://github.com/dragonforce2010/roam-power-context-packer/blob/main/README.zh-CN.md)
 
-## Why
+## The details
 
 - **Your folding is your framework.** Collapsed subtrees become `(n folded blocks)`, so the AI sees the structure you keep open.
 - **References resolved — and redacted.** `((block refs))` and embeds are inlined; a public block quoting a `#private` one, or one on a private page, shows `[redacted]`, never the text.
@@ -28,7 +32,7 @@
 2. Or run **AI Context Packer: Open packer** to combine pages, choose Markdown / XML (Claude) / JSON, linked references and a budget, and preview before copying.
 3. Select several blocks and use the multi-select menu **Copy selection as AI context**.
 
-![demo](docs/media/demo.gif)
+![Roam Power AI Context Packer](https://raw.githubusercontent.com/dragonforce2010/roam-power-context-packer/main/docs/media/hero.png)
 
 ## Commands
 

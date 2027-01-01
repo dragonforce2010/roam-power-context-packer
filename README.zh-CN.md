@@ -1,14 +1,18 @@
 # Roam Power AI Context Packer 上下文打包
 
-**把页面和块打包成干净、尊重折叠状态、带 token 计数、已脱敏的上下文，交给 ChatGPT、Claude 或任意 agent。无需 API key，不联网。**
+**把笔记交给 ChatGPT 或 Claude，但别把秘密也交出去。折叠的保持折叠，块引用变成正文，#private 变成 [redacted]。不用 API key，不上传任何内容。**
 
-![Roam Power AI Context Packer](docs/media/hero.png)
+![Roam Power AI Context Packer](https://raw.githubusercontent.com/dragonforce2010/roam-power-context-packer/main/docs/media/market.gif)
+
+- 📋 **右键，复制，贴给任意 AI。** `((引用))` 会变成看得懂的正文。
+- 🕶️ **私密的留在本地。** `#private` 块、`private/` 下的页面和 API key 都会遮住。
+- 🧮 **塞得进模型。** 实时 token 计数，超出预算自动裁剪。
 
 ▶ **[在 YouTube 看演示](https://youtu.be/eQvk4QpCmp0)** · [50 秒看完 10 个 Roam Power 插件](https://youtu.be/i9vgICCSAX0)
 
-[English](README.md)
+[English](https://github.com/dragonforce2010/roam-power-context-packer/blob/main/README.md)
 
-## 为什么用它
+## 细节
 
 - **折叠状态就是你的知识框架。** 折叠的子树显示为 `(n folded blocks)`，AI 看到的是你展开的结构。
 - **引用会被解析——也会被脱敏。** `((块引用))` 与嵌入会展开；公开块引用 `#private` 块或私密页面上的块时只输出 `[redacted]`，绝不泄露原文。
@@ -28,7 +32,7 @@
 2. 或运行 **AI Context Packer: Open packer**，组合多个页面，选择 Markdown / XML（Claude）/ JSON、反向引用数量和预算，预览后复制。
 3. 多选几个块，在多选菜单里选 **Copy selection as AI context**。
 
-![demo](docs/media/demo.gif)
+![Roam Power AI Context Packer](https://raw.githubusercontent.com/dragonforce2010/roam-power-context-packer/main/docs/media/hero.png)
 
 ## 命令
 
